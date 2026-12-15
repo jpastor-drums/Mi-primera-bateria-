@@ -835,8 +835,8 @@
       }
     }
 
-    async function sendReaderNotificationEmail(name, email, isbn) {
-      if (!BOOK_CONFIG.web3FormsKey || BOOK_CONFIG.web3FormsKey.startsWith("fdbeb622-33c5-4bc4-906c-e03148ad264fI")) {
+async function sendReaderNotificationEmail(name, email, isbn) {
+      if (!BOOK_CONFIG.web3FormsKey || BOOK_CONFIG.web3FormsKey.startsWith("fdbeb622-33c5-4bc4-906c-e03148ad264f")) {
         console.warn("Configura BOOK_CONFIG.web3FormsKey para recibir el aviso en", BOOK_CONFIG.ownerEmail);
         return true;
       }
@@ -847,16 +847,15 @@
         body: JSON.stringify({
           access_key: BOOK_CONFIG.web3FormsKey,
           subject: `Nuevo acceso al libro de batería - ${name}`,
-          to_email: BOOK_CONFIG.ownerEmail,
-          nombre: name,
-          email_lector: email,
-          isbn_libro: isbn,
-          fecha: new Date().toLocaleString("es-ES")
+          name: name,
+          email: email,
+          message: `Nombre: ${name}\nCorreo lector: ${email}\nISBN: ${isbn}\nFecha: ${new Date().toLocaleString("es-ES")}`
         })
       });
 
       const data = await response.json();
       return response.ok && data.success;
+    }
     }
 
     document.getElementById("bookAccessForm").addEventListener("submit", async (e) => {
