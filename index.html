@@ -856,7 +856,6 @@ async function sendReaderNotificationEmail(name, email, isbn) {
       const data = await response.json();
       return response.ok && data.success;
     }
-    }
 
     document.getElementById("bookAccessForm").addEventListener("submit", async (e) => {
       e.preventDefault();
