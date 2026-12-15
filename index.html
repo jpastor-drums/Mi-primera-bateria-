@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Batería Pro: Ritmo y Memoria</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090b16;
+      --panel-bg: rgba(18, 22, 42, 0.78);
+      --border-glow: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #accessGateScreen, #accessGateScreen * {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 15%, #1d1b4b 0%, #0b0e1f 55%, #05060d 100%);
+      color: #f8fafc;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Luces de escenario animadas */
+    .spotlight {
+      position: absolute;
+      top: -15%;
+      width: 45vw;
+      height: 85vh;
+      pointer-events: none;
+      filter: blur(55px);
+      opacity: 0.25;
+      transform-origin: top center;
+      transition: opacity 0.15s ease, transform 0.2s ease;
+      z-index: 0;
+    }
+    .spotlight-left {
+      left: 5%;
+      background: conic-gradient(from 165deg at 50% 0%, transparent 0deg, #ec4899 18deg, #8b5cf6 30deg, transparent 45deg);
+      animation: swayLeft 8s ease-in-out infinite alternate;
+    }
+    .spotlight-right {
+      right: 5%;
+      background: conic-gradient(from 165deg at 50% 0%, transparent 0deg, #06b6d4 18deg, #3b82f6 30deg, transparent 45deg);
+      animation: swayRight 9s ease-in-out infinite alternate;
+    }
+    @keyframes swayLeft {
+      0% { transform: rotate(-14deg); }
+      100% { transform: rotate(12deg); }
+    }
+    @keyframes swayRight {
+      0% { transform: rotate(14deg); }
+      100% { transform: rotate(-12deg); }
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Animaciones de piezas de batería SVG */
+    .drum-piece {
+      cursor: pointer;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), filter 0.1s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .drum-piece:hover {
+      filter: brightness(1.12);
+    }
+
+    /* Golpe en tambor */
+    @keyframes drumHit {
+      0% { transform: scale(1); }
+      25% { transform: scale(0.92); }
+      65% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .drum-hit {
+      animation: drumHit 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Balanceo en platillo */
+    @keyframes cymbalWobble {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-7deg) scale(1.04); }
+      45% { transform: rotate(6deg) scale(1.02); }
+      70% { transform: rotate(-3.5deg) scale(1.01); }
+      85% { transform: rotate(2deg); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .cymbal-hit {
+      animation: cymbalWobble 0.55s ease-out;
+    }
+
+    /* Pulso guía en modo Simón Dice */
+    @keyframes guidePulse {
+      0%, 100% { filter: drop-shadow(0 0 18px var(--glow-color)) brightness(1.35); transform: scale(1.05); }
+      50% { filter: drop-shadow(0 0 32px var(--glow-color)) brightness(1.65); transform: scale(1.11); }
+    }
+    .drum-guide-active {
+      animation: guidePulse 0.4s ease-in-out infinite;
+    }
+
+    /* Onda expansiva al golpear */
+    @keyframes rippleWave {
+      0% {
+        r: 22;
+        opacity: 0.95;
+        stroke-width: 6;
+      }
+      100% {
+        r: 72;
+        opacity: 0;
+        stroke-width: 1;
+      }
+    }
+    .ripple-circle {
+      pointer-events: none;
+      fill: none;
+      animation: rippleWave 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Botones estilizados */
+    .btn-game {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+    }
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+    }
+    .btn-game:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.5);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA PREVIA DE ACCESO PARA COMPRADORES DEL LIBRO -->
+  <div id="accessGateScreen" class="fixed inset-0 z-50 overflow-y-auto bg-[radial-gradient(circle_at_50%_15%,#1e1b4b_0%,#090c1a_60%,#04050b_100%)] flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-7 border border-purple-400/30 shadow-2xl my-auto">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-cyan-500 flex items-center justify-center text-2xl shadow-lg shadow-fuchsia-500/30">
+          🥁
+        </div>
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-amber-300">Contenido Exclusivo del Libro</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-white leading-tight">Batería Pro</h2>
+        </div>
+      </div>
+
+      <p id="gateIntroText" class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed">
+        Este correo se utiliza para verificar al propietario del libro y darte acceso a los juegos interactivos.
+      </p>
+
+      <form id="bookAccessForm" class="space-y-3.5">
+        <div>
+          <label for="readerName" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+            Tu nombre
+          </label>
+          <input
+            type="text"
+            id="readerName"
+            required
+            placeholder="Ej. Carlos"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400"
+          />
+        </div>
+
+        <div>
+          <label for="readerEmail" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+            Correo electrónico de compra en Amazon
+          </label>
+          <input
+            type="email"
+            id="readerEmail"
+            required
+            placeholder="tu@correo.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400"
+          />
+        </div>
+
+        <div id="repeatEmailGroup">
+          <label for="readerEmailRepeat" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+            Repite tu correo electrónico
+          </label>
+          <input
+            type="email"
+            id="readerEmailRepeat"
+            required
+            placeholder="Repite tu@correo.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400"
+          />
+        </div>
+
+        <div id="isbnGroup">
+          <label for="bookIsbn" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+            Número ISBN del libro
+          </label>
+          <input
+            type="text"
+            id="bookIsbn"
+            required
+            placeholder="Introduce el ISBN del libro"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400"
+          />
+        </div>
+
+        <label class="flex items-start gap-2.5 pt-1 text-xs text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            id="privacyAccept"
+            required
+            class="mt-0.5 w-4 h-4 rounded accent-fuchsia-500 cursor-pointer"
+          />
+          <span>
+            Acepto que mi nombre y correo electrónico se utilicen para gestionar mi acceso a los juegos del libro.
+          </span>
+        </label>
+
+        <p id="gateError" class="text-xs font-semibold text-rose-400 min-h-[1rem]"></p>
+
+        <button
+          type="submit"
+          id="btnGateSubmit"
+          class="btn-game w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-600 text-white font-extrabold text-sm tracking-wide shadow-lg shadow-purple-600/30"
+        >
+          Entrar a los juegos
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3.5 border-t border-white/10 text-center">
+        <button
+          type="button"
+          id="btnAlreadyRegistered"
+          onclick="toggleAlreadyRegisteredMode()"
+          class="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
+        >
+          ¿Ya registraste tu libro en otro dispositivo o se borraron tus datos? Entra aquí
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Luces de escenario ambientales -->
+  <div id="spotLeft" class="spotlight spotlight-left"></div>
+  <div id="spotRight" class="spotlight spotlight-right"></div>
+
+  <!-- Canvas de partículas y confeti superior -->
+  <canvas id="fxCanvas" class="fixed inset-0 pointer-events-none z-40"></canvas>
+
+  <!-- BARRA SUPERIOR (HUD Y MODOS) -->
+  <header class="relative z-20 px-3 pt-2 pb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/60 backdrop-blur-md">
+    <!-- Logo y Título -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-fuchsia-500/30 text-lg">
+        🥁
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-amber-300 via-pink-400 to-cyan-300 bg-clip-text text-transparent leading-none">
+          BATERÍA PRO
+        </h1>
+        <p class="text-[10px] sm:text-xs text-slate-400 font-medium">
+          <span id="readerBadgeText">Ritmo, Memoria & Partitura</span>
+          <button type="button" onclick="resetReaderSession()" class="ml-1.5 text-[10px] text-cyan-400 hover:text-cyan-300 underline cursor-pointer">
+            Cambiar lector
+          </button>
+        </p>
+      </div>
+    </div>
+
+    <!-- Selector de Modos de Juego -->
+    <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10 shadow-inner">
+      <button id="tabSimon" onclick="switchMode('simon')" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow-md">
+        🧠 Simón Dice
+      </button>
+      <button id="tabRhythm" onclick="switchMode('rhythm')" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white">
+        ⚡ Réplica Rítmica
+      </button>
+      <button id="tabFree" onclick="switchMode('free')" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white">
+        🎸 Modo Libre
+      </button>
+    </nav>
+
+    <!-- Controles Rápidos: Nivel, Guía Musical, Audio -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnLevels" onclick="toggleLevelsModal(true)" class="btn-game px-2.5 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-xs font-bold flex items-center gap-1 border border-indigo-400/30">
+        <span>🏆</span>
+        <span id="hudLevelBadge">Nivel 1</span>
+      </button>
+
+      <button onclick="toggleGuideModal(true)" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1 border border-white/15" title="Guía de Partitura y Teclas">
+        <span>🎼</span>
+        <span class="hidden md:inline">Guía</span>
+      </button>
+
+      <button id="btnMute" onclick="toggleMute()" class="btn-game p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm border border-white/15" title="Silenciar / Activar Sonido">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- PANEL DE ESTADO DE PARTIDA (HUD) -->
+  <section class="relative z-10 px-3 pt-1.5 flex flex-wrap items-center justify-between gap-2 max-w-6xl mx-auto w-full">
+    <!-- Indicadores Izquierda: Puntos, Racha, Vidas -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="glass-panel px-3 py-1 rounded-xl flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Puntos</span>
+        <span id="hudScore" class="font-display text-base sm:text-lg font-bold text-amber-300">0</span>
+      </div>
+
+      <div class="glass-panel px-3 py-1 rounded-xl flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Combo</span>
+        <span id="hudCombo" class="font-display text-base sm:text-lg font-bold text-cyan-300">x1</span>
+      </div>
+
+      <div id="hudLivesBox" class="glass-panel px-2.5 py-1 rounded-xl flex items-center gap-1">
+        <span id="hudLives" class="text-sm sm:text-base tracking-tight">❤️❤️❤️</span>
+      </div>
+    </div>
+
+    <!-- Banner Central de Estado / Instrucción Dinámica -->
+    <div id="statusBanner" class="glass-panel px-4 py-1.5 rounded-2xl border border-purple-400/30 flex items-center gap-2.5 shadow-lg">
+      <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span id="statusText" class="text-xs sm:text-sm font-bold text-white tracking-wide">
+        ¡Pulsa "Iniciar Nivel" para comenzar!
+      </span>
+    </div>
+
+    <!-- Controles de Acción del Modo Actual -->
+    <div class="flex items-center gap-2">
+      <!-- Controles Modo Libre (BPM y Metrónomo) -->
+      <div id="freeControls" class="hidden items-center gap-2 glass-panel px-2.5 py-1 rounded-xl">
+        <button id="btnMetronome" onclick="toggleMetronome()" class="px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-amber-300 border border-amber-400/30">
+          ⏱️ Metrónomo: OFF
+        </button>
+        <div class="flex items-center gap-1 text-xs">
+          <span class="text-slate-400 font-semibold">BPM:</span>
+          <input id="bpmSlider" type="range" min="60" max="160" value="100" oninput="updateFreeBpm(this.value)" class="w-16 sm:w-20 accent-fuchsia-500 cursor-pointer">
+          <span id="bpmValue" class="font-bold text-cyan-300 w-7">100</span>
+        </div>
+        <button onclick="clearFreeStaff()" class="px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs font-bold border border-rose-400/30">
+          Limpiar
+        </button>
+      </div>
+
+      <!-- Botones Principales de Juego (Simón Dice / Réplica) -->
+      <div id="gameActionControls" class="flex items-center gap-2">
+        <button id="btnStartLevel" onclick="startCurrentLevel()" class="btn-game px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25">
+          <span>▶️</span>
+          <span id="btnStartLabel">Iniciar Nivel 1</span>
+        </button>
+        <button id="btnReplaySeq" onclick="replaySimonSequence()" class="hidden btn-game px-3 py-1.5 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm items-center gap-1">
+          <span>🔁</span>
+          <span class="hidden sm:inline">Repetir</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESCENARIO PRINCIPAL: BATERÍA INTERACTIVA SVG -->
+  <main class="relative z-10 flex-1 flex items-center justify-center px-2 overflow-hidden min-h-0">
+    <div class="relative w-full max-w-4xl h-full flex items-center justify-center">
+      <!-- Suelo del escenario con reflejo neón -->
+      <div class="absolute bottom-1 w-[82%] h-10 rounded-[100%] bg-gradient-to-r from-fuchsia-600/20 via-cyan-500/25 to-purple-600/20 blur-md pointer-events-none"></div>
+
+      <!-- SVG DE LA BATERÍA COMPLETA -->
+      <svg id="drumKitSvg" viewBox="0 0 900 430" class="w-full h-full max-h-[410px] drop-shadow-[0_16px_28px_rgba(0,0,0,0.75)]" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <!-- Degradados metálicos y parches -->
+          <radialGradient id="cymbalCrashGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="45%" stop-color="#f59e0b"/>
+            <stop offset="85%" stop-color="#b45309"/>
+            <stop offset="100%" stop-color="#fde047"/>
+          </radialGradient>
+
+          <radialGradient id="cymbalRideGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#a5f3fc"/>
+            <stop offset="45%" stop-color="#06b6d4"/>
+            <stop offset="85%" stop-color="#0e7490"/>
+            <stop offset="100%" stop-color="#67e8f9"/>
+          </radialGradient>
+
+          <radialGradient id="hihatGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde68a"/>
+            <stop offset="55%" stop-color="#eab308"/>
+            <stop offset="92%" stop-color="#a16207"/>
+            <stop offset="100%" stop-color="#fef08a"/>
+          </radialGradient>
+
+          <radialGradient id="drumHeadGrad" cx="45%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="75%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </radialGradient>
+
+          <radialGradient id="kickFrontGrad" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#311042"/>
+            <stop offset="65%" stop-color="#180926"/>
+            <stop offset="100%" stop-color="#090312"/>
+          </radialGradient>
+
+          <linearGradient id="chromeStand" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="50%" stop-color="#f1f5f9"/>
+            <stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+        </defs>
+
+        <!-- SOPORTES CROMADOS TRASEROS (Soportes de platillos y toms) -->
+        <g stroke="url(#chromeStand)" stroke-linecap="round">
+          <!-- Soporte Crash Izquierda -->
+          <line x1="175" y1="95" x2="175" y2="395" stroke-width="7"/>
+          <line x1="175" y1="355" x2="130" y2="405" stroke-width="6"/>
+          <line x1="175" y1="355" x2="220" y2="405" stroke-width="6"/>
+
+          <!-- Soporte Hi-Hat Extremo Izquierda -->
+          <line x1="115" y1="185" x2="115" y2="405" stroke-width="6"/>
+          <line x1="115" y1="365" x2="78" y2="410" stroke-width="5"/>
+          <line x1="115" y1="365" x2="152" y2="410" stroke-width="5"/>
+
+          <!-- Soporte Ride Derecha -->
+          <line x1="725" y1="105" x2="725" y2="395" stroke-width="7"/>
+          <line x1="725" y1="355" x2="680" y2="405" stroke-width="6"/>
+          <line x1="725" y1="355" x2="770" y2="405" stroke-width="6"/>
+
+          <!-- Soporte Caja (Snare) -->
+          <line x1="275" y1="275" x2="275" y2="402" stroke-width="7"/>
+          <line x1="275" y1="365" x2="235" y2="408" stroke-width="5"/>
+          <line x1="275" y1="365" x2="315" y2="408" stroke-width="5"/>
+
+          <!-- Patas Tom Base (Floor Tom) -->
+          <line x1="575" y1="280" x2="565" y2="405" stroke-width="6"/>
+          <line x1="695" y1="280" x2="705" y2="405" stroke-width="6"/>
+          <line x1="635" y1="295" x2="635" y2="412" stroke-width="6"/>
+        </g>
+
+        <!-- 1. BOMBO (KICK) - Centro Inferior -->
+        <g id="pad-kick" class="drum-piece" style="--glow-color: #f43f5e;" onpointerdown="triggerDrum('kick', event)">
+          <!-- Patas del bombo -->
+          <line x1="355" y1="350" x2="335" y2="408" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+          <line x1="545" y1="350" x2="565" y2="408" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+          <!-- Aro exterior neón -->
+          <circle cx="450" cy="300" r="106" fill="#be123c" stroke="#fb7185" stroke-width="6"/>
+          <circle cx="450" cy="300" r="98" fill="url(#kickFrontGrad)" stroke="#f43f5e" stroke-width="3"/>
+          <!-- Diseño gráfico en el parche del bombo -->
+          <circle cx="450" cy="300" r="76" fill="none" stroke="rgba(244, 63, 94, 0.35)" stroke-width="2" stroke-dasharray="10 6"/>
+          <text x="450" y="274" text-anchor="middle" fill="#fda4af" font-family="Fredoka" font-weight="700" font-size="18" letter-spacing="2">BATERÍA PRO</text>
+          <!-- Maza del pedal -->
+          <rect x="444" y="315" width="12" height="58" rx="4" fill="#94a3b8"/>
+          <circle cx="450" cy="312" r="14" fill="#f8fafc" stroke="#f43f5e" stroke-width="3"/>
+          <!-- Etiqueta y Tecla -->
+          <rect x="408" y="352" width="84" height="24" rx="8" fill="rgba(15,23,42,0.88)" stroke="#f43f5e" stroke-width="1.5"/>
+          <text x="450" y="368" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">BOMBO [ESP]</text>
+        </g>
+
+        <!-- 2. TOM AGUDO (HIGH TOM) - Centro Izquierda Arriba -->
+        <g id="pad-tom1" class="drum-piece" style="--glow-color: #a855f7;" onpointerdown="triggerDrum('tom1', event)">
+          <!-- Cuerpo cilindro 3D -->
+          <path d="M 315 162 L 315 212 A 62 24 0 0 0 439 212 L 439 162 Z" fill="#7e22ce" stroke="#c084fc" stroke-width="2.5"/>
+          <!-- Parche superior -->
+          <ellipse cx="377" cy="162" rx="62" ry="24" fill="url(#drumHeadGrad)" stroke="#a855f7" stroke-width="4.5"/>
+          <ellipse cx="377" cy="162" rx="50" ry="18" fill="none" stroke="rgba(168, 85, 247, 0.3)" stroke-width="1.5"/>
+          <!-- Etiqueta -->
+          <rect x="336" y="182" width="82" height="21" rx="7" fill="rgba(15,23,42,0.88)" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="377" y="196" text-anchor="middle" fill="#f3e8ff" font-size="10.5" font-weight="800">TOM 1 [T]</text>
+        </g>
+
+        <!-- 3. TOM MEDIO (MID TOM) - Centro Derecha Arriba -->
+        <g id="pad-tom2" class="drum-piece" style="--glow-color: #3b82f6;" onpointerdown="triggerDrum('tom2', event)">
+          <!-- Cuerpo cilindro 3D -->
+          <path d="M 461 162 L 461 214 A 65 25 0 0 0 591 214 L 591 162 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2.5"/>
+          <!-- Parche superior -->
+          <ellipse cx="526" cy="162" rx="65" ry="25" fill="url(#drumHeadGrad)" stroke="#3b82f6" stroke-width="4.5"/>
+          <ellipse cx="526" cy="162" rx="52" ry="19" fill="none" stroke="rgba(59, 130, 246, 0.3)" stroke-width="1.5"/>
+          <!-- Etiqueta -->
+          <rect x="485" y="183" width="82" height="21" rx="7" fill="rgba(15,23,42,0.88)" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="526" y="197" text-anchor="middle" fill="#dbeafe" font-size="10.5" font-weight="800">TOM 2 [Y]</text>
+        </g>
+
+        <!-- 4. CAJA (SNARE DRUM) - Izquierda Media -->
+        <g id="pad-snare" class="drum-piece" style="--glow-color: #ec4899;" onpointerdown="triggerDrum('snare', event)">
+          <!-- Cuerpo metálico rosa neón -->
+          <path d="M 200 245 L 200 292 A 75 28 0 0 0 350 292 L 350 245 Z" fill="#be185d" stroke="#f472b6" stroke-width="2.5"/>
+          <!-- Tensores laterales -->
+          <line x1="220" y1="252" x2="220" y2="298" stroke="#f8fafc" stroke-width="3"/>
+          <line x1="275" y1="262" x2="275" y2="312" stroke="#f8fafc" stroke-width="3"/>
+          <line x1="330" y1="252" x2="330" y2="298" stroke="#f8fafc" stroke-width="3"/>
+          <!-- Parche superior -->
+          <ellipse cx="275" cy="245" rx="75" ry="28" fill="url(#drumHeadGrad)" stroke="#ec4899" stroke-width="5"/>
+          <ellipse cx="275" cy="245" rx="58" ry="20" fill="none" stroke="rgba(236, 72, 153, 0.35)" stroke-width="1.5"/>
+          <!-- Etiqueta -->
+          <rect x="232" y="272" width="86" height="22" rx="7" fill="rgba(15,23,42,0.9)" stroke="#ec4899" stroke-width="1.5"/>
+          <text x="275" y="287" text-anchor="middle" fill="#fce7f3" font-size="11" font-weight="800">CAJA [S]</text>
+        </g>
+
+        <!-- 5. TOM BASE (FLOOR TOM) - Derecha Media -->
+        <g id="pad-floor" class="drum-piece" style="--glow-color: #10b981;" onpointerdown="triggerDrum('floor', event)">
+          <!-- Cuerpo profundo esmeralda -->
+          <path d="M 558 242 L 558 322 A 78 29 0 0 0 714 322 L 714 242 Z" fill="#047857" stroke="#34d399" stroke-width="2.5"/>
+          <line x1="582" y1="252" x2="582" y2="328" stroke="#cbd5e1" stroke-width="3"/>
+          <line x1="636" y1="262" x2="636" y2="342" stroke="#cbd5e1" stroke-width="3"/>
+          <line x1="690" y1="252" x2="690" y2="328" stroke="#cbd5e1" stroke-width="3"/>
+          <!-- Parche superior -->
+          <ellipse cx="636" cy="242" rx="78" ry="29" fill="url(#drumHeadGrad)" stroke="#10b981" stroke-width="5"/>
+          <!-- Etiqueta -->
+          <rect x="588" y="282" width="96" height="22" rx="7" fill="rgba(15,23,42,0.9)" stroke="#10b981" stroke-width="1.5"/>
+          <text x="636" y="297" text-anchor="middle" fill="#d1fae5" font-size="10.5" font-weight="800">TOM BASE [G]</text>
+        </g>
+
+        <!-- 6. CHARLES / HI-HAT - Extremo Izquierda -->
+        <g id="pad-hihat" class="drum-piece" style="--glow-color: #eab308;" onpointerdown="triggerDrum('hihat', event)">
+          <!-- Plato inferior -->
+          <ellipse cx="115" cy="196" rx="64" ry="18" fill="#a16207" stroke="#fde047" stroke-width="2"/>
+          <!-- Plato superior -->
+          <ellipse cx="115" cy="188" rx="64" ry="18" fill="url(#hihatGrad)" stroke="#fef08a" stroke-width="2.5"/>
+          <ellipse cx="115" cy="186" rx="16" ry="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+          <circle cx="115" cy="183" r="4" fill="#475569"/>
+          <!-- Etiqueta -->
+          <rect x="66" y="212" width="98" height="21" rx="7" fill="rgba(15,23,42,0.9)" stroke="#eab308" stroke-width="1.5"/>
+          <text x="115" y="226" text-anchor="middle" fill="#fef08a" font-size="10.5" font-weight="800">CHARLES [H]</text>
+        </g>
+
+        <!-- 7. PLATILLO CRASH - Arriba Izquierda -->
+        <g id="pad-crash" class="drum-piece" style="--glow-color: #f97316;" onpointerdown="triggerDrum('crash', event)">
+          <g transform="rotate(-10 185 95)">
+            <ellipse cx="185" cy="95" rx="86" ry="24" fill="url(#cymbalCrashGrad)" stroke="#ffedd5" stroke-width="2.5"/>
+            <ellipse cx="185" cy="95" rx="58" ry="15" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+            <ellipse cx="185" cy="92" rx="20" ry="6" fill="#fed7aa" stroke="#ea580c" stroke-width="1.5"/>
+            <circle cx="185" cy="89" r="4" fill="#334155"/>
+          </g>
+          <!-- Etiqueta -->
+          <rect x="139" y="50" width="92" height="21" rx="7" fill="rgba(15,23,42,0.9)" stroke="#f97316" stroke-width="1.5"/>
+          <text x="185" y="64" text-anchor="middle" fill="#ffedd5" font-size="10.5" font-weight="800">CRASH [C]</text>
+        </g>
+
+        <!-- 8. PLATILLO RIDE - Arriba Derecha -->
+        <g id="pad-ride" class="drum-piece" style="--glow-color: #06b6d4;" onpointerdown="triggerDrum('ride', event)">
+          <g transform="rotate(10 720 105)">
+            <ellipse cx="720" cy="105" rx="94" ry="26" fill="url(#cymbalRideGrad)" stroke="#cffafe" stroke-width="2.5"/>
+            <ellipse cx="720" cy="105" rx="64" ry="17" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+            <ellipse cx="720" cy="102" rx="22" ry="7" fill="#a5f3fc" stroke="#0891b2" stroke-width="1.5"/>
+            <circle cx="720" cy="99" r="4.5" fill="#334155"/>
+          </g>
+          <!-- Etiqueta -->
+          <rect x="677" y="58" width="86" height="21" rx="7" fill="rgba(15,23,42,0.9)" stroke="#06b6d4" stroke-width="1.5"/>
+          <text x="720" y="72" text-anchor="middle" fill="#cffafe" font-size="10.5" font-weight="800">RIDE [K]</text>
+        </g>
+
+        <!-- Capa dinámica para ondas de impacto SVG -->
+        <g id="rippleLayer"></g>
+      </svg>
+
+      <!-- Feedback flotante central (¡PERFECTO!, ¡BIEN!, etc.) -->
+      <div id="floatingFeedback" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-display text-2xl sm:text-4xl font-extrabold tracking-wider opacity-0 transition-all duration-200 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+        ¡PERFECTO!
+      </div>
+    </div>
+  </main>
+
+  <!-- PARTITURA MUSICAL EN MOVIMIENTO (SIEMPRE VISIBLE ABAJO) -->
+  <section class="relative z-20 px-2 sm:px-4 pb-2 pt-1 bg-slate-950/85 border-t border-indigo-500/30 backdrop-blur-xl shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+    <div class="max-w-6xl mx-auto">
+      <!-- Cabecera de la Partitura -->
+      <div class="flex items-center justify-between mb-1 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-display font-bold text-indigo-300 flex items-center gap-1.5">
+            <span>🎼</span> PARTITURA EN VIVO (4/4)
+          </span>
+          <span id="scoreSubTitle" class="text-[11px] text-slate-400 hidden sm:inline">
+            • Lenguaje Musical de Batería (Clave de Percusión)
+          </span>
+        </div>
+
+        <!-- Mini leyenda de colores rápida -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-xs font-semibold overflow-x-auto">
+          <span class="flex items-center gap-1 text-rose-300"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>Bombo</span>
+          <span class="flex items-center gap-1 text-pink-300"><i class="w-2 h-2 rounded-full bg-pink-500 inline-block"></i>Caja</span>
+          <span class="flex items-center gap-1 text-yellow-300"><i class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></i>Charles</span>
+          <span class="flex items-center gap-1 text-purple-300"><i class="w-2 h-2 rounded-full bg-purple-500 inline-block"></i>Toms</span>
+          <span class="flex items-center gap-1 text-cyan-300"><i class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></i>Platillos</span>
+        </div>
+      </div>
+
+      <!-- Canvas de la Partitura Musical -->
+      <div class="relative w-full h-[132px] sm:h-[148px] rounded-2xl overflow-hidden border border-indigo-400/25 bg-gradient-to-b from-[#11162d] to-[#0b0f1f] shadow-inner">
+        <canvas id="scoreCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL DE SELECCIÓN DE NIVELES -->
+  <div id="levelsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-6 border border-indigo-400/30 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <h2 id="levelsModalTitle" class="text-xl sm:text-2xl font-bold text-white">Selecciona un Nivel</h2>
+          <p id="levelsModalSubtitle" class="text-xs sm:text-sm text-slate-400">Supera retos para desbloquear ritmos más avanzados</p>
+        </div>
+        <button onclick="toggleLevelsModal(false)" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div id="levelsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto py-4 pr-1">
+        <!-- Generado dinámicamente por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE GUÍA DE LENGUAJE MUSICAL Y TECLAS -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-6 border border-cyan-400/30 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <h2 class="text-xl sm:text-2xl font-bold text-cyan-300">🎼 Lectura de Partitura y Controles</h2>
+        <button onclick="toggleGuideModal(false)" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-sm text-slate-200">
+        <p class="text-slate-300">
+          En la partitura inferior usamos <strong>notación real de batería</strong> en compás de <strong>4/4</strong>: los tambores se dibujan con cabezas redondas (<span class="font-bold text-white">●</span>) y los platillos con aspas (<span class="font-bold text-yellow-300">✖</span>).
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-rose-500/40">
+            <div class="font-bold text-rose-400">Bombo</div>
+            <div class="text-xs text-slate-400">Espacio 1 (abajo)</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Espacio / B</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40">
+            <div class="font-bold text-emerald-400">Tom Base</div>
+            <div class="text-xs text-slate-400">Espacio 2</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla G / V</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-pink-500/40">
+            <div class="font-bold text-pink-400">Caja</div>
+            <div class="text-xs text-slate-400">Espacio 3 (centro)</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla S / F</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-blue-500/40">
+            <div class="font-bold text-blue-400">Tom Medio</div>
+            <div class="text-xs text-slate-400">Línea 4</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla Y / U</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-purple-500/40">
+            <div class="font-bold text-purple-400">Tom Agudo</div>
+            <div class="text-xs text-slate-400">Espacio 4</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla T / R</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-yellow-500/40">
+            <div class="font-bold text-yellow-300">Charles (✖)</div>
+            <div class="text-xs text-slate-400">Sobre línea 5</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla H / J</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/40">
+            <div class="font-bold text-cyan-300">Ride (✖)</div>
+            <div class="text-xs text-slate-400">Línea 5 (superior)</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla K / I</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-orange-500/40">
+            <div class="font-bold text-orange-400">Crash (✖)</div>
+            <div class="text-xs text-slate-400">Línea adicional alta</div>
+            <div class="mt-1 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded inline-block">Tecla C / E</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-950/60 border border-indigo-400/20 text-xs space-y-1 text-indigo-200">
+          <p><strong>🧠 Modo Simón Dice:</strong> Observa la secuencia iluminada en la batería y en la partitura, y repítela exactamente en orden.</p>
+          <p><strong>⚡ Modo Réplica Rítmica:</strong> Las notas viajan hacia la <em>Zona de Golpe</em> dorada a la izquierda. ¡Golpea cada tambor justo cuando su nota cruce la línea!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE RESULTADO DE NIVEL (VICTORIA / DERROTA) -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center border border-amber-400/30 shadow-2xl">
+      <div id="resultEmoji" class="text-5xl mb-2">🏆</div>
+      <h2 id="resultTitle" class="text-2xl sm:text-3xl font-bold text-white mb-1">¡Nivel Completado!</h2>
+      <p id="resultDesc" class="text-sm text-slate-300 mb-4">Has dominado el ritmo con gran precisión.</p>
+
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <div class="bg-slate-900/80 p-2.5 rounded-2xl border border-white/10">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Puntos</div>
+          <div id="resScore" class="font-display text-lg font-bold text-amber-300">0</div>
+        </div>
+        <div class="bg-slate-900/80 p-2.5 rounded-2xl border border-white/10">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Precisión</div>
+          <div id="resAccuracy" class="font-display text-lg font-bold text-emerald-400">100%</div>
+        </div>
+        <div class="bg-slate-900/80 p-2.5 rounded-2xl border border-white/10">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Max Combo</div>
+          <div id="resCombo" class="font-display text-lg font-bold text-cyan-300">x1</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="closeResultAndRetry()" class="btn-game flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">
+          🔄 Reintentar
+        </button>
+        <button id="btnNextLevel" onclick="closeResultAndNext()" class="btn-game flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm">
+          Siguiente Nivel ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 0. PANTALLA PREVIA DE ACCESO Y ENVÍO DE CORREO (jpastor.drums@gmail.com)
+     * =========================================================================
+     */
+    const BOOK_CONFIG = {
+      isbn: "154978",
+      ownerEmail: "jpastor.drums@gmail.com",
+      // Crea una cuenta gratis en web3forms.com con jpastor.drums@gmail.com y pega aquí tu clave:
+      web3FormsKey: "PEGA_AQUI_TU_ACCESS_KEY_DE_WEB3FORMS",
+      storageNameKey: "bateria_pro_lector_nombre",
+      storageEmailKey: "bateria_pro_lector_email"
+    };
+
+    let isReactivatingReader = false;
+
+    const BLOCKED_EMAIL_DOMAINS = [
+      "example.com", "test.com", "correo.com", "mail.com",
+      "asdf.com", "qwerty.com", "fake.com", "none.com",
+      "tempmail.com", "10minutemail.com", "guerrillamail.com", "mailinator.com"
+    ];
+
+    function isReasonableEmail(email) {
+      const clean = email.trim().toLowerCase();
+      const basicPattern = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+      if (!basicPattern.test(clean)) return false;
+      const [localPart, domain] = clean.split("@");
+      if (BLOCKED_EMAIL_DOMAINS.includes(domain)) return false;
+      if (/^(test|prueba|fake|asdf|correo|email|usuario|admin|anonimo)$/i.test(localPart)) return false;
+      return true;
+    }
+
+    function unlockGameScreen(name, email) {
+      localStorage.setItem(BOOK_CONFIG.storageNameKey, name.trim());
+      localStorage.setItem(BOOK_CONFIG.storageEmailKey, email.trim().toLowerCase());
+      document.getElementById("accessGateScreen").classList.add("hidden");
+      document.getElementById("readerBadgeText").textContent = `Lector: ${name.trim()}`;
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    function resetReaderSession() {
+      localStorage.removeItem(BOOK_CONFIG.storageNameKey);
+      localStorage.removeItem(BOOK_CONFIG.storageEmailKey);
+      isReactivatingReader = false;
+      document.getElementById("repeatEmailGroup").classList.remove("hidden");
+      document.getElementById("readerEmailRepeat").required = true;
+      document.getElementById("isbnGroup").classList.remove("hidden");
+      document.getElementById("bookIsbn").required = true;
+      document.getElementById("gateIntroText").textContent =
+        "Este correo se utiliza para verificar al propietario del libro y darte acceso a los juegos interactivos.";
+      document.getElementById("btnGateSubmit").textContent = "Entrar a los juegos";
+      document.getElementById("gateError").textContent = "";
+      document.getElementById("accessGateScreen").classList.remove("hidden");
+    }
+
+    function toggleAlreadyRegisteredMode() {
+      isReactivatingReader = !isReactivatingReader;
+      const repeatGroup = document.getElementById("repeatEmailGroup");
+      const repeatInput = document.getElementById("readerEmailRepeat");
+      const isbnGroup = document.getElementById("isbnGroup");
+      const isbnInput = document.getElementById("bookIsbn");
+      const intro = document.getElementById("gateIntroText");
+      const submitBtn = document.getElementById("btnGateSubmit");
+      const toggleBtn = document.getElementById("btnAlreadyRegistered");
+      const errEl = document.getElementById("gateError");
+
+      errEl.textContent = "";
+      if (isReactivatingReader) {
+        repeatGroup.classList.add("hidden");
+        repeatInput.required = false;
+        isbnGroup.classList.add("hidden");
+        isbnInput.required = false;
+        intro.textContent = "Introduce tu nombre y el correo con el que ya accediste al libro para guardarlos en este dispositivo.";
+        submitBtn.textContent = "Continuar al juego";
+        toggleBtn.textContent = "Volver al formulario de registro con ISBN";
+      } else {
+        repeatGroup.classList.remove("hidden");
+        repeatInput.required = true;
+        isbnGroup.classList.remove("hidden");
+        isbnInput.required = true;
+        intro.textContent = "Este correo se utiliza para verificar al propietario del libro y darte acceso a los juegos interactivos.";
+        submitBtn.textContent = "Entrar a los juegos";
+        toggleBtn.textContent = "¿Ya registraste tu libro en otro dispositivo o se borraron tus datos? Entra aquí";
+      }
+    }
+
+    async function sendReaderNotificationEmail(name, email, isbn) {
+      if (!BOOK_CONFIG.web3FormsKey || BOOK_CONFIG.web3FormsKey.startsWith("PEGA_AQUI")) {
+        console.warn("Configura BOOK_CONFIG.web3FormsKey para recibir el aviso en", BOOK_CONFIG.ownerEmail);
+        return true;
+      }
+
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          access_key: BOOK_CONFIG.web3FormsKey,
+          subject: `Nuevo acceso al libro de batería - ${name}`,
+          to_email: BOOK_CONFIG.ownerEmail,
+          nombre: name,
+          email_lector: email,
+          isbn_libro: isbn,
+          fecha: new Date().toLocaleString("es-ES")
+        })
+      });
+
+      const data = await response.json();
+      return response.ok && data.success;
+    }
+
+    document.getElementById("bookAccessForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("readerName");
+      const emailInput = document.getElementById("readerEmail");
+      const repeatInput = document.getElementById("readerEmailRepeat");
+      const isbnInput = document.getElementById("bookIsbn");
+      const privacyCheck = document.getElementById("privacyAccept");
+      const errEl = document.getElementById("gateError");
+      const submitBtn = document.getElementById("btnGateSubmit");
+
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const repeatEmail = repeatInput.value.trim().toLowerCase();
+      const cleanIsbn = isbnInput.value.replace(/[-\s]/g, "").trim();
+
+      if (name.length < 2) {
+        errEl.textContent = "Por favor, introduce tu nombre.";
+        return;
+      }
+
+      if (!isReasonableEmail(email)) {
+        errEl.textContent = "Introduce una dirección de correo válida y real.";
+        return;
+      }
+
+      if (!isReactivatingReader) {
+        if (email !== repeatEmail) {
+          errEl.textContent = "Los dos correos electrónicos no coinciden.";
+          return;
+        }
+
+        if (cleanIsbn !== BOOK_CONFIG.isbn) {
+          errEl.textContent = "El número ISBN introducido no coincide con el del libro.";
+          return;
+        }
+      }
+
+      if (!privacyCheck.checked) {
+        errEl.textContent = "Debes aceptar el uso de tus datos para continuar.";
+        return;
+      }
+
+      errEl.textContent = "";
+      submitBtn.disabled = true;
+      const prevLabel = submitBtn.textContent;
+      submitBtn.textContent = "Verificando...";
+
+      if (!isReactivatingReader) {
+        try {
+          const sent = await sendReaderNotificationEmail(name, email, cleanIsbn);
+          if (!sent) {
+            errEl.textContent = "No se pudo enviar el registro en este momento. Inténtalo de nuevo.";
+            submitBtn.disabled = false;
+            submitBtn.textContent = prevLabel;
+            return;
+          }
+        } catch (err) {
+          errEl.textContent = "Error de conexión al registrar el acceso.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = prevLabel;
+          return;
+        }
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevLabel;
+      unlockGameScreen(name, email);
+    });
+
+    /**
+     * =========================================================================
+     * 1. CONFIGURACIÓN DE INSTRUMENTOS Y NOTACIÓN MUSICAL DE BATERÍA
+     * =========================================================================
+     */
+    const DRUMS = {
+      kick: {
+        id: 'kick',
+        name: 'Bombo',
+        short: 'BOM',
+        keys: [' ', 'b', 'B'],
+        color: '#f43f5e',
+        staffStep: 1,
+        notehead: 'circle',
+        stemDir: 'down',
+        svgX: 450,
+        svgY: 300,
+        isCymbal: false
+      },
+      floor: {
+        id: 'floor',
+        name: 'Tom Base',
+        short: 'T.B',
+        keys: ['g', 'G', 'v', 'V'],
+        color: '#10b981',
+        staffStep: 3,
+        notehead: 'circle',
+        stemDir: 'down',
+        svgX: 636,
+        svgY: 242,
+        isCymbal: false
+      },
+      snare: {
+        id: 'snare',
+        name: 'Caja',
+        short: 'CAJ',
+        keys: ['s', 'S', 'f', 'F'],
+        color: '#ec4899',
+        staffStep: 5,
+        notehead: 'circle',
+        stemDir: 'up',
+        svgX: 275,
+        svgY: 245,
+        isCymbal: false
+      },
+      tom2: {
+        id: 'tom2',
+        name: 'Tom Medio',
+        short: 'TM2',
+        keys: ['y', 'Y', 'u', 'U'],
+        color: '#3b82f6',
+        staffStep: 6,
+        notehead: 'circle',
+        stemDir: 'up',
+        svgX: 526,
+        svgY: 162,
+        isCymbal: false
+      },
+      tom1: {
+        id: 'tom1',
+        name: 'Tom Agudo',
+        short: 'TM1',
+        keys: ['t', 'T', 'r', 'R'],
+        color: '#a855f7',
+        staffStep: 7,
+        notehead: 'circle',
+        stemDir: 'up',
+        svgX: 377,
+        svgY: 162,
+        isCymbal: false
+      },
+      ride: {
+        id: 'ride',
+        name: 'Ride',
+        short: 'RID',
+        keys: ['k', 'K', 'i', 'I'],
+        color: '#06b6d4',
+        staffStep: 8,
+        notehead: 'x',
+        stemDir: 'up',
+        svgX: 720,
+        svgY: 105,
+        isCymbal: true
+      },
+      hihat: {
+        id: 'hihat',
+        name: 'Charles',
+        short: 'HH',
+        keys: ['h', 'H', 'j', 'J'],
+        color: '#eab308',
+        staffStep: 9,
+        notehead: 'x',
+        stemDir: 'up',
+        svgX: 115,
+        svgY: 188,
+        isCymbal: true
+      },
+      crash: {
+        id: 'crash',
+        name: 'Crash',
+        short: 'CRS',
+        keys: ['c', 'C', 'e', 'E'],
+        color: '#f97316',
+        staffStep: 10,
+        notehead: 'x',
+        stemDir: 'up',
+        svgX: 185,
+        svgY: 95,
+        isCymbal: true
+      }
+    };
+
+    const KEY_TO_DRUM = {};
+    Object.values(DRUMS).forEach(d => {
+      d.keys.forEach(k => { KEY_TO_DRUM[k] = d.id; });
+    });
+
+    /**
+     * =========================================================================
+     * 2. SINTETIZADOR DE BATERÍA REALISTA (WEB AUDIO API)
+     * =========================================================================
+     */
+    class DrumSynthesizer {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.noiseBuffer = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.createNoiseBuffer();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      createNoiseBuffer() {
+        const bufferSize = this.ctx.sampleRate * 2;
+        this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+
+      play(drumId) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        switch (drumId) {
+          case 'kick':
+            this.playKick(now);
+            break;
+          case 'snare':
+            this.playSnare(now);
+            break;
+          case 'hihat':
+            this.playHiHat(now);
+            break;
+          case 'tom1':
+            this.playTom(now, 195, 85, 0.28);
+            break;
+          case 'tom2':
+            this.playTom(now, 145, 65, 0.32);
+            break;
+          case 'floor':
+            this.playTom(now, 105, 46, 0.42);
+            break;
+          case 'crash':
+            this.playCymbal(now, 1.35, 3200, 0.42);
+            break;
+          case 'ride':
+            this.playRide(now);
+            break;
+        }
+      }
+
+      playKick(now) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+
+        gain.gain.setValueAtTime(1.0, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.39);
+      }
+
+      playSnare(now) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const noiseFilter = this.ctx.createBiquadFilter();
+        noiseFilter.type = 'highpass';
+        noiseFilter.frequency.setValueAtTime(1000, now);
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.75, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.23);
+
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
+        oscGain.gain.setValueAtTime(0.6, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playHiHat(now) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(7500, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.38, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.075);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.08);
+      }
+
+      playTom(now, startFreq, endFreq, decay) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + decay);
+
+        gain.gain.setValueAtTime(0.85, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + decay);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + decay + 0.02);
+      }
+
+      playCymbal(now, duration, cutoff, volume) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+
+        const bandpass = this.ctx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(cutoff, now);
+        bandpass.Q.setValueAtTime(0.7, now);
+
+        const highpass = this.ctx.createBiquadFilter();
+        highpass.type = 'highpass';
+        highpass.frequency.setValueAtTime(4500, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.003, now + duration);
+
+        noise.connect(bandpass);
+        bandpass.connect(highpass);
+        highpass.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration + 0.05);
+      }
+
+      playRide(now) {
+        this.playCymbal(now, 0.85, 5800, 0.25);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(840, now);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + 0.45);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      }
+
+      playClick(accent = false) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(accent ? 1200 : 800, now);
+        gain.gain.setValueAtTime(accent ? 0.28 : 0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+
+      playError() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.22);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.24);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    const synth = new DrumSynthesizer();
+
+    /**
+     * =========================================================================
+     * 3. DEFINICIÓN DE NIVELES PARA AMBOS MODOS DE JUEGO
+     * =========================================================================
+     */
+    const SIMON_LEVELS = [
+      { id: 1, title: 'Primeros Golpes', desc: 'Bombo y Caja básicos (3 notas)', bpm: 95, length: 3, pool: ['kick', 'snare'] },
+      { id: 2, title: 'El Pulso del Charles', desc: 'Añadimos el Hi-Hat (4 notas)', bpm: 100, length: 4, pool: ['kick', 'snare', 'hihat'] },
+      { id: 3, title: 'Groove Clásico', desc: 'Patrón de 5 golpes', bpm: 105, length: 5, pool: ['kick', 'snare', 'hihat'] },
+      { id: 4, title: 'Bajando por los Toms', desc: 'Entran Tom 1 y Tom 2 (5 notas)', bpm: 110, length: 5, pool: ['kick', 'snare', 'tom1', 'tom2'] },
+      { id: 5, title: 'Explosión Crash', desc: 'Acentos brillantes (6 notas)', bpm: 115, length: 6, pool: ['kick', 'snare', 'hihat', 'crash'] },
+      { id: 6, title: 'Trueno en el Tom Base', desc: 'Graves profundos (7 notas)', bpm: 120, length: 7, pool: ['kick', 'snare', 'tom1', 'tom2', 'floor'] },
+      { id: 7, title: 'Jazz & Ride', desc: 'Toque metálico con Ride (8 notas)', bpm: 125, length: 8, pool: ['kick', 'snare', 'hihat', 'ride', 'crash'] },
+      { id: 8, title: 'Maestro de la Batería', desc: 'Toda la batería a gran velocidad (9 notas)', bpm: 135, length: 9, pool: ['kick', 'snare', 'hihat', 'tom1', 'tom2', 'floor', 'crash', 'ride'] }
+    ];
+
+    const RHYTHM_LEVELS = [
+      {
+        id: 1,
+        title: 'Nivel 1: Rock Básico',
+        desc: 'Bombo en 1-3, Caja en 2-4',
+        bpm: 84,
+        pattern: [
+          { beat: 0, drum: 'kick' }, { beat: 1, drum: 'snare' }, { beat: 2, drum: 'kick' }, { beat: 3, drum: 'snare' },
+          { beat: 4, drum: 'kick' }, { beat: 5, drum: 'snare' }, { beat: 6, drum: 'kick' }, { beat: 7, drum: 'snare' },
+          { beat: 8, drum: 'kick' }, { beat: 9, drum: 'snare' }, { beat: 10, drum: 'kick' }, { beat: 11, drum: 'crash' }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Nivel 2: Pulso con Charles',
+        desc: 'Corcheas constantes en Charles + Bombo y Caja',
+        bpm: 90,
+        pattern: [
+          { beat: 0, drum: 'kick' }, { beat: 0.5, drum: 'hihat' },
+          { beat: 1, drum: 'snare' }, { beat: 1.5, drum: 'hihat' },
+          { beat: 2, drum: 'kick' }, { beat: 2.5, drum: 'hihat' },
+          { beat: 3, drum: 'snare' }, { beat: 3.5, drum: 'hihat' },
+          { beat: 4, drum: 'kick' }, { beat: 4.5, drum: 'hihat' },
+          { beat: 5, drum: 'snare' }, { beat: 5.5, drum: 'hihat' },
+          { beat: 6, drum: 'kick' }, { beat: 6.5, drum: 'kick' },
+          { beat: 7, drum: 'snare' }, { beat: 7.5, drum: 'crash' }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Nivel 3: Redoble de Toms',
+        desc: 'Groove rockero con bajada por los tres toms',
+        bpm: 96,
+        pattern: [
+          { beat: 0, drum: 'crash' }, { beat: 1, drum: 'snare' }, { beat: 2, drum: 'kick' }, { beat: 3, drum: 'snare' },
+          { beat: 4, drum: 'tom1' }, { beat: 4.5, drum: 'tom1' },
+          { beat: 5, drum: 'tom2' }, { beat: 5.5, drum: 'tom2' },
+          { beat: 6, drum: 'floor' }, { beat: 6.5, drum: 'floor' },
+          { beat: 7, drum: 'snare' }, { beat: 7.5, drum: 'crash' },
+          { beat: 8, drum: 'kick' }, { beat: 9, drum: 'snare' }, { beat: 10, drum: 'kick' }, { beat: 11, drum: 'crash' }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Nivel 4: Funk & Síncopa',
+        desc: 'Bombo sincopado y acentos en Charles',
+        bpm: 102,
+        pattern: [
+          { beat: 0, drum: 'kick' }, { beat: 0.5, drum: 'hihat' },
+          { beat: 1, drum: 'snare' }, { beat: 1.5, drum: 'kick' },
+          { beat: 2, drum: 'hihat' }, { beat: 2.5, drum: 'kick' },
+          { beat: 3, drum: 'snare' }, { beat: 3.5, drum: 'hihat' },
+          { beat: 4, drum: 'kick' }, { beat: 4.5, drum: 'hihat' },
+          { beat: 5, drum: 'snare' }, { beat: 5.5, drum: 'tom1' },
+          { beat: 6, drum: 'tom2' }, { beat: 6.5, drum: 'floor' },
+          { beat: 7, drum: 'snare' }, { beat: 8, drum: 'crash' }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Nivel 5: Swing en el Ride',
+        desc: 'Conducción en Ride y respuestas en Caja y Toms',
+        bpm: 112,
+        pattern: [
+          { beat: 0, drum: 'ride' }, { beat: 1, drum: 'ride' }, { beat: 1.5, drum: 'snare' },
+          { beat: 2, drum: 'ride' }, { beat: 3, drum: 'ride' }, { beat: 3.5, drum: 'kick' },
+          { beat: 4, drum: 'ride' }, { beat: 4.5, drum: 'snare' },
+          { beat: 5, drum: 'tom1' }, { beat: 5.5, drum: 'tom2' },
+          { beat: 6, drum: 'floor' }, { beat: 6.5, drum: 'kick' },
+          { beat: 7, drum: 'snare' }, { beat: 8, drum: 'crash' }
+        ]
+      },
+      {
+        id: 6,
+        title: 'Nivel 6: Solo Final Estadio',
+        desc: 'Velocidad máxima combinando toda la batería',
+        bpm: 122,
+        pattern: [
+          { beat: 0, drum: 'crash' }, { beat: 0.5, drum: 'kick' },
+          { beat: 1, drum: 'snare' }, { beat: 1.5, drum: 'kick' },
+          { beat: 2, drum: 'kick' }, { beat: 2.5, drum: 'hihat' },
+          { beat: 3, drum: 'snare' }, { beat: 3.5, drum: 'tom1' },
+          { beat: 4, drum: 'tom1' }, { beat: 4.5, drum: 'tom2' },
+          { beat: 5, drum: 'tom2' }, { beat: 5.5, drum: 'floor' },
+          { beat: 6, drum: 'floor' }, { beat: 6.5, drum: 'snare' },
+          { beat: 7, drum: 'kick' }, { beat: 7.5, drum: 'snare' },
+          { beat: 8, drum: 'crash' }
+        ]
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 4. ESTADO GLOBAL DEL JUEGO
+     * =========================================================================
+     */
+    const state = {
+      mode: 'simon',
+      simonLevelIdx: 0,
+      rhythmLevelIdx: 0,
+      unlockedSimon: 1,
+      unlockedRhythm: 1,
+
+      score: 0,
+      combo: 1,
+      maxCombo: 1,
+      lives: 3,
+
+      simonSequence: [],
+      simonUserStep: 0,
+      simonPhase: 'idle',
+      simonPlayheadIndex: -1,
+
+      rhythmActive: false,
+      rhythmStartTime: 0,
+      rhythmNotes: [],
+      rhythmTotalBeats: 0,
+      rhythmHitsCount: 0,
+
+      freeNotes: [],
+      freeBpm: 100,
+      metronomeOn: false,
+      metronomeTimer: null,
+      metronomeBeat: 0
+    };
+
+    const scoreCanvas = document.getElementById('scoreCanvas');
+    const scoreCtx = scoreCanvas.getContext('2d');
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+    let timers = [];
+
+    function clearAllTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+    }
+
+    function addManagedTimeout(fn, delay) {
+      const id = setTimeout(fn, delay);
+      timers.push(id);
+      return id;
+    }
+
+    /**
+     * =========================================================================
+     * 5. INTERACCIÓN CON LA BATERÍA (SONIDO, ANIMACIONES SVG Y PARTÍCULAS)
+     * =========================================================================
+     */
+    function triggerDrum(drumId, event = null, isAutoDemo = false) {
+      const drum = DRUMS[drumId];
+      if (!drum) return;
+
+      synth.play(drumId);
+
+      const el = document.getElementById(`pad-${drumId}`);
+      if (el) {
+        const animClass = drum.isCymbal ? 'cymbal-hit' : 'drum-hit';
+        el.classList.remove(animClass);
+        void el.offsetWidth;
+        el.classList.add(animClass);
+      }
+
+      spawnSvgRipple(drum.svgX, drum.svgY, drum.color);
+      pulseStageLights(drum.color);
+      spawnParticlesFromSvg(drum.svgX, drum.svgY, drum.color, isAutoDemo ? 8 : 16);
+
+      if (isAutoDemo) return;
+
+      if (state.mode === 'simon') {
+        handleSimonUserHit(drumId);
+      } else if (state.mode === 'rhythm') {
+        handleRhythmUserHit(drumId);
+      } else if (state.mode === 'free') {
+        handleFreeHit(drumId);
+      }
+    }
+
+    function spawnSvgRipple(x, y, color) {
+      const layer = document.getElementById('rippleLayer');
+      if (!layer) return;
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', '22');
+      circle.setAttribute('stroke', color);
+      circle.classList.add('ripple-circle');
+      layer.appendChild(circle);
+      setTimeout(() => {
+        if (circle.parentNode) circle.parentNode.removeChild(circle);
+      }, 480);
+    }
+
+    function pulseStageLights(color) {
+      const left = document.getElementById('spotLeft');
+      const right = document.getElementById('spotRight');
+      left.style.opacity = '0.45';
+      right.style.opacity = '0.45';
+      setTimeout(() => {
+        left.style.opacity = '0.24';
+        right.style.opacity = '0.24';
+      }, 140);
+    }
+
+    function spawnParticlesFromSvg(svgX, svgY, color, count = 14) {
+      const svg = document.getElementById('drumKitSvg');
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const screenX = rect.left + (svgX / 900) * rect.width;
+      const screenY = rect.top + (svgY / 430) * rect.height;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 2 + Math.random() * 4.5;
+        particles.push({
+          x: screenX,
+          y: screenY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 3 + Math.random() * 4,
+          color: color,
+          alpha: 1,
+          gravity: 0.14
+        });
+      }
+    }
+
+    function spawnConfetti() {
+      const colors = ['#f43f5e', '#ec4899', '#a855f7', '#3b82f6', '#06b6d4', '#10b981', '#eab308'];
+      for (let i = 0; i < 90; i++) {
+        particles.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -4 - Math.random() * 9,
+          size: 5 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          gravity: 0.22
+        });
+      }
+    }
+
+    function showFloatingText(text, colorClass = 'text-emerald-300') {
+      const el = document.getElementById('floatingFeedback');
+      el.textContent = text;
+      el.className = `pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 font-display text-2xl sm:text-4xl font-extrabold tracking-wider transition-all duration-200 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] ${colorClass} opacity-100 scale-110`;
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'scale-110');
+        el.classList.add('opacity-0', 'scale-95');
+      }, 520);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('accessGateScreen').classList.contains('hidden')) return;
+      if (e.repeat) return;
+      const drumId = KEY_TO_DRUM[e.key];
+      if (drumId) {
+        if (e.key === ' ') e.preventDefault();
+        triggerDrum(drumId);
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 6. MODO 1: SIMÓN DICE BATERÍA (MEMORIA PROGRESIVA)
+     * =========================================================================
+     */
+    function startSimonLevel() {
+      clearAllTimers();
+      clearGuideHighlights();
+      const lvl = SIMON_LEVELS[state.simonLevelIdx];
+      state.lives = 3;
+      state.simonUserStep = 0;
+      state.simonPhase = 'watching';
+      state.simonPlayheadIndex = -1;
+
+      state.simonSequence = [];
+      for (let i = 0; i < lvl.length; i++) {
+        const randDrum = lvl.pool[Math.floor(Math.random() * lvl.pool.length)];
+        state.simonSequence.push(randDrum);
+      }
+
+      updateHUD();
+      playSimonSequence();
+    }
+
+    function replaySimonSequence() {
+      if (state.mode !== 'simon' || state.simonPhase === 'watching') return;
+      clearAllTimers();
+      state.simonUserStep = 0;
+      playSimonSequence();
+    }
+
+    function playSimonSequence() {
+      const lvl = SIMON_LEVELS[state.simonLevelIdx];
+      state.simonPhase = 'watching';
+      state.simonPlayheadIndex = -1;
+      setStatus(`👀 Escucha y observa la secuencia (${lvl.length} notas)...`, 'bg-amber-400');
+      document.getElementById('btnReplaySeq').classList.add('hidden');
+
+      const stepMs = Math.round((60 / lvl.bpm) * 1000);
+
+      state.simonSequence.forEach((drumId, idx) => {
+        addManagedTimeout(() => {
+          state.simonPlayheadIndex = idx;
+          highlightDrumGuide(drumId, stepMs * 0.72);
+          triggerDrum(drumId, null, true);
+        }, 650 + idx * stepMs);
+      });
+
+      addManagedTimeout(() => {
+        state.simonPhase = 'input';
+        state.simonPlayheadIndex = 0;
+        state.simonUserStep = 0;
+        setStatus(`🥁 ¡TU TURNO! Repite las ${lvl.length} notas en orden`, 'bg-emerald-400');
+        const btnRep = document.getElementById('btnReplaySeq');
+        btnRep.classList.remove('hidden');
+        btnRep.classList.add('flex');
+      }, 650 + state.simonSequence.length * stepMs + 250);
+    }
+
+    function highlightDrumGuide(drumId, durationMs) {
+      const el = document.getElementById(`pad-${drumId}`);
+      if (!el) return;
+      el.classList.add('drum-guide-active');
+      addManagedTimeout(() => {
+        el.classList.remove('drum-guide-active');
+      }, durationMs);
+    }
+
+    function clearGuideHighlights() {
+      Object.keys(DRUMS).forEach(id => {
+        const el = document.getElementById(`pad-${id}`);
+        if (el) el.classList.remove('drum-guide-active');
+      });
+    }
+
+    function handleSimonUserHit(drumId) {
+      if (state.simonPhase !== 'input') return;
+
+      const expectedDrum = state.simonSequence[state.simonUserStep];
+      if (drumId === expectedDrum) {
+        state.score += 100 * state.combo;
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        state.simonUserStep++;
+        state.simonPlayheadIndex = state.simonUserStep;
+        updateHUD();
+
+        if (state.simonUserStep >= state.simonSequence.length) {
+          state.simonPhase = 'transition';
+          state.simonPlayheadIndex = -1;
+          showFloatingText('¡SECUENCIA PERFECTA!', 'text-amber-300');
+          spawnConfetti();
+          if (state.simonLevelIdx + 1 >= state.unlockedSimon && state.unlockedSimon < SIMON_LEVELS.length) {
+            state.unlockedSimon = state.simonLevelIdx + 2;
+          }
+          addManagedTimeout(() => {
+            openResultModal(true, 100);
+          }, 800);
+        } else {
+          showFloatingText('¡BIEN!', 'text-emerald-300');
+        }
+      } else {
+        synth.playError();
+        state.lives--;
+        state.combo = 1;
+        updateHUD();
+        showFloatingText(`¡Era ${DRUMS[expectedDrum].name}!`, 'text-rose-400');
+
+        if (state.lives <= 0) {
+          state.simonPhase = 'idle';
+          addManagedTimeout(() => {
+            openResultModal(false, Math.round((state.simonUserStep / state.simonSequence.length) * 100));
+          }, 600);
+        } else {
+          state.simonPhase = 'watching';
+          setStatus('❌ ¡Ups! Observa de nuevo la secuencia...', 'bg-rose-500');
+          addManagedTimeout(() => {
+            playSimonSequence();
+          }, 950);
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. MODO 2: RÉPLICA RÍTMICA (PARTITURA DESPLAZABLE EN TIEMPO REAL)
+     * =========================================================================
+     */
+    function startRhythmLevel() {
+      clearAllTimers();
+      const lvl = RHYTHM_LEVELS[state.rhythmLevelIdx];
+      state.lives = 3;
+      state.rhythmHitsCount = 0;
+      state.rhythmActive = false;
+
+      const countInBeats = 4;
+      state.rhythmNotes = lvl.pattern.map(n => ({
+        beat: n.beat + countInBeats,
+        drum: n.drum,
+        hit: false,
+        missed: false,
+        rating: null
+      }));
+
+      const lastBeat = Math.max(...state.rhythmNotes.map(n => n.beat));
+      state.rhythmTotalBeats = lastBeat + 2;
+
+      updateHUD();
+      setStatus(`⏱️ Prepárate: ${lvl.title} (${lvl.bpm} BPM)...`, 'bg-cyan-400');
+
+      const beatDurationMs = (60 / lvl.bpm) * 1000;
+
+      for (let i = 0; i < 4; i++) {
+        addManagedTimeout(() => {
+          synth.playClick(i === 0);
+          showFloatingText(`${i + 1}`, 'text-cyan-300');
+          if (i === 3) {
+            setStatus('🔥 ¡TOCA EL RITMO AL COMPÁS!', 'bg-emerald-400');
+          }
+        }, i * beatDurationMs);
+      }
+
+      state.rhythmStartTime = performance.now();
+      state.rhythmActive = true;
+    }
+
+    function getCurrentRhythmBeat() {
+      if (!state.rhythmActive) return 0;
+      const lvl = RHYTHM_LEVELS[state.rhythmLevelIdx];
+      const elapsedSec = (performance.now() - state.rhythmStartTime) / 1000;
+      return elapsedSec * (lvl.bpm / 60);
+    }
+
+    function handleRhythmUserHit(drumId) {
+      if (!state.rhythmActive) return;
+      const currentBeat = getCurrentRhythmBeat();
+      const lvl = RHYTHM_LEVELS[state.rhythmLevelIdx];
+      const secPerBeat = 60 / lvl.bpm;
+
+      let bestNote = null;
+      let bestDiffSec = Infinity;
+
+      for (const note of state.rhythmNotes) {
+        if (note.hit || note.missed || note.drum !== drumId) continue;
+        const diffSec = Math.abs(note.beat - currentBeat) * secPerBeat;
+        if (diffSec < bestDiffSec) {
+          bestDiffSec = diffSec;
+          bestNote = note;
+        }
+      }
+
+      if (bestNote && bestDiffSec <= 0.28) {
+        bestNote.hit = true;
+        state.rhythmHitsCount++;
+
+        if (bestDiffSec <= 0.11) {
+          bestNote.rating = 'PERFECTO';
+          state.score += 150 * state.combo;
+          state.combo++;
+          showFloatingText('¡PERFECTO! ✨', 'text-amber-300');
+        } else {
+          bestNote.rating = 'BIEN';
+          state.score += 90 * state.combo;
+          state.combo++;
+          showFloatingText('¡BIEN!', 'text-emerald-300');
+        }
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        updateHUD();
+      }
+    }
+
+    function updateRhythmLoop() {
+      if (!state.rhythmActive) return;
+      const currentBeat = getCurrentRhythmBeat();
+      const lvl = RHYTHM_LEVELS[state.rhythmLevelIdx];
+      const secPerBeat = 60 / lvl.bpm;
+
+      for (const note of state.rhythmNotes) {
+        if (!note.hit && !note.missed) {
+          const lateSec = (currentBeat - note.beat) * secPerBeat;
+          if (lateSec > 0.28) {
+            note.missed = true;
+            state.combo = 1;
+            state.lives = Math.max(0, state.lives - 1);
+            updateHUD();
+            showFloatingText('FALLO', 'text-rose-400');
+
+            if (state.lives <= 0) {
+              state.rhythmActive = false;
+              const acc = Math.round((state.rhythmHitsCount / state.rhythmNotes.length) * 100);
+              openResultModal(false, acc);
+              return;
+            }
+          }
+        }
+      }
+
+      if (currentBeat >= state.rhythmTotalBeats) {
+        state.rhythmActive = false;
+        const acc = Math.round((state.rhythmHitsCount / state.rhythmNotes.length) * 100);
+        const passed = acc >= 60 && state.lives > 0;
+        if (passed) {
+          spawnConfetti();
+          if (state.rhythmLevelIdx + 1 >= state.unlockedRhythm && state.unlockedRhythm < RHYTHM_LEVELS.length) {
+            state.unlockedRhythm = state.rhythmLevelIdx + 2;
+          }
+        }
+        openResultModal(passed, acc);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. MODO 3: MODO LIBRE Y METRÓNOMO
+     * =========================================================================
+     */
+    function handleFreeHit(drumId) {
+      const now = performance.now();
+      state.freeNotes.push({
+        drum: drumId,
+        time: now
+      });
+      if (state.freeNotes.length > 24) {
+        state.freeNotes.shift();
+      }
+    }
+
+    function clearFreeStaff() {
+      state.freeNotes = [];
+    }
+
+    function toggleMetronome() {
+      state.metronomeOn = !state.metronomeOn;
+      const btn = document.getElementById('btnMetronome');
+      if (state.metronomeOn) {
+        btn.textContent = '⏱️ Metrónomo: ON';
+        btn.classList.add('bg-amber-500/30');
+        state.metronomeBeat = 0;
+        runMetronomeTick();
+      } else {
+        btn.textContent = '⏱️ Metrónomo: OFF';
+        btn.classList.remove('bg-amber-500/30');
+        clearTimeout(state.metronomeTimer);
+      }
+    }
+
+    function runMetronomeTick() {
+      if (!state.metronomeOn) return;
+      synth.playClick(state.metronomeBeat % 4 === 0);
+      state.metronomeBeat++;
+      const interval = (60 / state.freeBpm) * 1000;
+      state.metronomeTimer = setTimeout(runMetronomeTick, interval);
+    }
+
+    function updateFreeBpm(val) {
+      state.freeBpm = parseInt(val, 10);
+      document.getElementById('bpmValue').textContent = state.freeBpm;
+    }
+
+    /**
+     * =========================================================================
+     * 9. RENDERIZADO DE LA PARTITURA MUSICAL EN MOVIMIENTO (CANVAS)
+     * =========================================================================
+     */
+    function drawMusicalScore() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = scoreCanvas.getBoundingClientRect();
+      if (scoreCanvas.width !== Math.floor(rect.width * dpr) || scoreCanvas.height !== Math.floor(rect.height * dpr)) {
+        scoreCanvas.width = Math.floor(rect.width * dpr);
+        scoreCanvas.height = Math.floor(rect.height * dpr);
+      }
+
+      const ctx = scoreCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const staffTop = 34;
+      const lineGap = 13;
+      const staffBottom = staffTop + lineGap * 4;
+
+      const stepToY = (step) => staffBottom - step * (lineGap / 2);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 5; i++) {
+        const y = staffTop + i * lineGap;
+        ctx.beginPath();
+        ctx.moveTo(12, y);
+        ctx.lineTo(W - 12, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(22, staffTop + lineGap, 4.5, lineGap * 2);
+      ctx.fillRect(30, staffTop + lineGap, 4.5, lineGap * 2);
+
+      ctx.font = 'bold 17px Fredoka, sans-serif';
+      ctx.fillStyle = '#a5b4fc';
+      ctx.textAlign = 'center';
+      ctx.fillText('4', 48, staffTop + lineGap * 1.65);
+      ctx.fillText('4', 48, staffTop + lineGap * 3.65);
+
+      const hitZoneX = 115;
+
+      if (state.mode === 'simon') {
+        drawSimonStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, hitZoneX);
+      } else if (state.mode === 'rhythm') {
+        drawRhythmStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, hitZoneX);
+      } else {
+        drawFreeStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, hitZoneX);
+      }
+
+      ctx.restore();
+    }
+
+    function drawMusicalNote(ctx, x, drumId, stepToY, staffTop, lineGap, options = {}) {
+      const drum = DRUMS[drumId];
+      if (!drum) return;
+      const y = stepToY(drum.staffStep);
+      const { active = false, completed = false, missed = false, showLabel = true } = options;
+
+      ctx.save();
+      const mainColor = missed ? '#64748b' : (completed ? '#34d399' : drum.color);
+
+      if (active) {
+        ctx.shadowColor = mainColor;
+        ctx.shadowBlur = 16;
+      }
+
+      if (drum.staffStep >= 10) {
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y);
+        ctx.lineTo(x + 11, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = mainColor;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (drum.stemDir === 'up') {
+        ctx.moveTo(x + 6, y);
+        ctx.lineTo(x + 6, y - 28);
+      } else {
+        ctx.moveTo(x - 6, y);
+        ctx.lineTo(x - 6, y + 26);
+      }
+      ctx.stroke();
+
+      if (drum.notehead === 'x') {
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 2.6;
+        const r = active ? 7 : 5.8;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r);
+        ctx.lineTo(x + r, y + r);
+        ctx.moveTo(x + r, y - r);
+        ctx.lineTo(x - r, y + r);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        ctx.ellipse(x, y, active ? 8 : 6.8, active ? 6 : 5, -0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (showLabel) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = active ? '#ffffff' : mainColor;
+        ctx.font = active ? 'bold 11px Inter, sans-serif' : 'bold 9.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(drum.short, x, staffTop + lineGap * 4 + 22);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSimonStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, startX) {
+      const seq = state.simonSequence;
+      if (!seq || seq.length === 0) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Pulsa "Iniciar Nivel" para ver aparecer la melodía rítmica en la partitura', W / 2, staffTop + lineGap * 2 + 4);
+        return;
+      }
+
+      const availableW = W - startX - 40;
+      const spacing = Math.min(72, Math.max(38, availableW / Math.max(seq.length, 4)));
+
+      const activeIdx = state.simonPlayheadIndex >= 0 ? state.simonPlayheadIndex : 0;
+      const scrollOffset = Math.max(0, (activeIdx * spacing) - availableW * 0.55);
+
+      seq.forEach((drumId, idx) => {
+        const x = startX + 24 + idx * spacing - scrollOffset;
+        if (x < 62 || x > W - 16) return;
+
+        if (idx > 0 && idx % 4 === 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - spacing / 2, staffTop);
+          ctx.lineTo(x - spacing / 2, staffBottom);
+          ctx.stroke();
+        }
+
+        const isCurrent = idx === state.simonPlayheadIndex;
+        const isDone = state.simonPhase === 'input' && idx < state.simonUserStep;
+
+        if (isCurrent) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+          ctx.fillRect(x - 16, staffTop - 14, 32, lineGap * 4 + 42);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, staffTop - 14);
+          ctx.lineTo(x, staffBottom + 10);
+          ctx.stroke();
+        }
+
+        drawMusicalNote(ctx, x, drumId, stepToY, staffTop, lineGap, {
+          active: isCurrent,
+          completed: isDone,
+          showLabel: true
+        });
+      });
+    }
+
+    function drawRhythmStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, hitZoneX) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(hitZoneX - 18, 0, hitZoneX + 18, 0);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+      grad.addColorStop(0.5, 'rgba(250, 204, 21, 0.25)');
+      grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(hitZoneX - 18, staffTop - 16, 36, lineGap * 4 + 44);
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(hitZoneX, staffTop - 16);
+      ctx.lineTo(hitZoneX, staffBottom + 12);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 9px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GOLPE', hitZoneX, staffTop - 20);
+      ctx.restore();
+
+      if (!state.rhythmActive && state.rhythmNotes.length === 0) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Pulsa "Iniciar Nivel" y golpea los tambores cuando las notas crucen la línea dorada', W / 2 + 30, staffTop + lineGap * 2 + 4);
+        return;
+      }
+
+      const currentBeat = state.rhythmActive ? getCurrentRhythmBeat() : 0;
+      const pixelsPerBeat = 115;
+
+      const maxBeat = Math.ceil(state.rhythmTotalBeats);
+      for (let b = 4; b <= maxBeat; b += 4) {
+        const bx = hitZoneX + (b - currentBeat) * pixelsPerBeat;
+        if (bx >= 62 && bx <= W - 10) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(bx, staffTop);
+          ctx.lineTo(bx, staffBottom);
+          ctx.stroke();
+        }
+      }
+
+      for (const note of state.rhythmNotes) {
+        const x = hitZoneX + (note.beat - currentBeat) * pixelsPerBeat;
+        if (x < 60 || x > W + 20) continue;
+
+        const isNearHitZone = Math.abs(x - hitZoneX) < 16 && !note.hit && !note.missed;
+        drawMusicalNote(ctx, x, note.drum, stepToY, staffTop, lineGap, {
+          active: isNearHitZone,
+          completed: note.hit,
+          missed: note.missed,
+          showLabel: true
+        });
+      }
+    }
+
+    function drawFreeStaff(ctx, W, H, staffTop, staffBottom, lineGap, stepToY, startX) {
+      const now = performance.now();
+      const speedPxPerSec = 110;
+
+      const playheadX = W - 65;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(playheadX, staffTop - 12);
+      ctx.lineTo(playheadX, staffBottom + 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (state.freeNotes.length === 0) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('¡Toca cualquier tambor o platillo! Tus notas aparecerán aquí en tiempo real', W / 2, staffTop + lineGap * 2 + 4);
+        return;
+      }
+
+      for (const item of state.freeNotes) {
+        const ageSec = (now - item.time) / 1000;
+        const x = playheadX - ageSec * speedPxPerSec;
+        if (x < 64) continue;
+        drawMusicalNote(ctx, x, item.drum, stepToY, staffTop, lineGap, {
+          active: ageSec < 0.18,
+          showLabel: true
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 10. BUCLE PRINCIPAL DE ANIMACIÓN (PARTÍCULAS + PARTITURA + RHYTHM)
+     * =========================================================================
+     */
+    function resizeFxCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFxCanvas);
+    resizeFxCanvas();
+
+    function mainAnimationLoop() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.alpha -= 0.022;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = p.alpha;
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+
+      if (state.mode === 'rhythm' && state.rhythmActive) {
+        updateRhythmLoop();
+      }
+
+      drawMusicalScore();
+
+      requestAnimationFrame(mainAnimationLoop);
+    }
+
+    /**
+     * =========================================================================
+     * 11. GESTIÓN DE MODOS, INTERFAZ Y MODALES
+     * =========================================================================
+     */
+    function switchMode(newMode) {
+      clearAllTimers();
+      clearGuideHighlights();
+      state.rhythmActive = false;
+      state.simonPhase = 'idle';
+      state.mode = newMode;
+
+      const tabs = {
+        simon: document.getElementById('tabSimon'),
+        rhythm: document.getElementById('tabRhythm'),
+        free: document.getElementById('tabFree')
+      };
+
+      Object.entries(tabs).forEach(([key, btn]) => {
+        if (key === newMode) {
+          btn.className = 'mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow-md';
+        } else {
+          btn.className = 'mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white';
+        }
+      });
+
+      const freeControls = document.getElementById('freeControls');
+      const gameActionControls = document.getElementById('gameActionControls');
+      const hudLivesBox = document.getElementById('hudLivesBox');
+      const btnLevels = document.getElementById('btnLevels');
+      const btnReplay = document.getElementById('btnReplaySeq');
+      btnReplay.classList.add('hidden');
+
+      if (newMode === 'free') {
+        freeControls.classList.remove('hidden');
+        freeControls.classList.add('flex');
+        gameActionControls.classList.add('hidden');
+        hudLivesBox.classList.add('hidden');
+        btnLevels.classList.add('hidden');
+        setStatus('🎸 Modo Libre: Toca libremente o usa el metrónomo', 'bg-cyan-400');
+      } else {
+        freeControls.classList.add('hidden');
+        freeControls.classList.remove('flex');
+        gameActionControls.classList.remove('hidden');
+        hudLivesBox.classList.remove('hidden');
+        btnLevels.classList.remove('hidden');
+
+        if (state.metronomeOn) toggleMetronome();
+
+        if (newMode === 'simon') {
+          const lvl = SIMON_LEVELS[state.simonLevelIdx];
+          setStatus(`🧠 Simón Dice - ${lvl.title}: ${lvl.desc}`, 'bg-purple-400');
+        } else {
+          const lvl = RHYTHM_LEVELS[state.rhythmLevelIdx];
+          setStatus(`⚡ Réplica Rítmica - ${lvl.title}: ${lvl.desc}`, 'bg-amber-400');
+        }
+      }
+
+      updateHUD();
+    }
+
+    function startCurrentLevel() {
+      synth.init();
+      state.combo = 1;
+      state.maxCombo = 1;
+      if (state.mode === 'simon') {
+        startSimonLevel();
+      } else if (state.mode === 'rhythm') {
+        startRhythmLevel();
+      }
+    }
+
+    function setStatus(text, dotColorClass = 'bg-emerald-400') {
+      document.getElementById('statusText').textContent = text;
+      document.getElementById('statusDot').className = `w-2.5 h-2.5 rounded-full ${dotColorClass} animate-pulse`;
+    }
+
+    function updateHUD() {
+      document.getElementById('hudScore').textContent = state.score.toLocaleString('es-ES');
+      document.getElementById('hudCombo').textContent = `x${state.combo}`;
+      document.getElementById('hudLives').textContent = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+
+      const lvlNum = state.mode === 'simon' ? state.simonLevelIdx + 1 : state.rhythmLevelIdx + 1;
+      document.getElementById('hudLevelBadge').textContent = `Nivel ${lvlNum}`;
+      document.getElementById('btnStartLabel').textContent = `Iniciar Nivel ${lvlNum}`;
+    }
+
+    function toggleMute() {
+      synth.muted = !synth.muted;
+      document.getElementById('btnMute').textContent = synth.muted ? '🔇' : '🔊';
+    }
+
+    function toggleLevelsModal(show) {
+      const modal = document.getElementById('levelsModal');
+      if (!show) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+
+      const isSimon = state.mode === 'simon';
+      const list = isSimon ? SIMON_LEVELS : RHYTHM_LEVELS;
+      const unlocked = isSimon ? state.unlockedSimon : state.unlockedRhythm;
+      const currentIdx = isSimon ? state.simonLevelIdx : state.rhythmLevelIdx;
+
+      document.getElementById('levelsModalTitle').textContent = isSimon
+        ? '🧠 Niveles: Simón Dice Batería'
+        : '⚡ Niveles: Réplica Rítmica';
+
+      list.forEach((lvl, idx) => {
+        const isLocked = idx + 1 > unlocked;
+        const isCurrent = idx === currentIdx;
+        const card = document.createElement('button');
+        card.disabled = isLocked;
+        card.className = `text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+          isLocked
+            ? 'bg-slate-900/50 border-white/5 opacity-50 cursor-not-allowed'
+            : isCurrent
+              ? 'bg-indigo-600/30 border-indigo-400 shadow-lg'
+              : 'bg-slate-900/90 border-white/10 hover:border-purple-400/50 hover:bg-slate-800/90'
+        }`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-base text-white">Nivel ${lvl.id}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 font-bold">${lvl.bpm} BPM</span>
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-amber-300 mt-0.5">${lvl.title}</div>
+            <div class="text-xs text-slate-400 mt-0.5">${lvl.desc}</div>
+          </div>
+          <div class="text-xl">${isLocked ? '🔒' : (isCurrent ? '🎯' : '▶️')}</div>
+        `;
+
+        card.onclick = () => {
+          if (isSimon) state.simonLevelIdx = idx;
+          else state.rhythmLevelIdx = idx;
+          updateHUD();
+          toggleLevelsModal(false);
+          startCurrentLevel();
+        };
+
+        grid.appendChild(card);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function toggleGuideModal(show) {
+      const modal = document.getElementById('guideModal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function openResultModal(victory, accuracy) {
+      const modal = document.getElementById('resultModal');
+      document.getElementById('resultEmoji').textContent = victory ? '🏆' : '💥';
+      document.getElementById('resultTitle').textContent = victory ? '¡Nivel Superado!' : '¡Sigue Practicando!';
+      document.getElementById('resultDesc').textContent = victory
+        ? '¡Excelente sentido del ritmo y precisión musical!'
+        : 'Observa la partitura abajo y vuelve a intentarlo.';
+
+      document.getElementById('resScore').textContent = state.score.toLocaleString('es-ES');
+      document.getElementById('resAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('resCombo').textContent = `x${state.maxCombo}`;
+
+      const btnNext = document.getElementById('btnNextLevel');
+      const hasNext = state.mode === 'simon'
+        ? state.simonLevelIdx + 1 < SIMON_LEVELS.length
+        : state.rhythmLevelIdx + 1 < RHYTHM_LEVELS.length;
+
+      if (victory && hasNext) {
+        btnNext.classList.remove('hidden');
+      } else {
+        btnNext.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeResultAndRetry() {
+      document.getElementById('resultModal').classList.add('hidden');
+      startCurrentLevel();
+    }
+
+    function closeResultAndNext() {
+      document.getElementById('resultModal').classList.add('hidden');
+      if (state.mode === 'simon' && state.simonLevelIdx + 1 < SIMON_LEVELS.length) {
+        state.simonLevelIdx++;
+      } else if (state.mode === 'rhythm' && state.rhythmLevelIdx + 1 < RHYTHM_LEVELS.length) {
+        state.rhythmLevelIdx++;
+      }
+      updateHUD();
+      startCurrentLevel();
+    }
+
+    window.onload = () => {
+      const savedName = localStorage.getItem(BOOK_CONFIG.storageNameKey);
+      const savedEmail = localStorage.getItem(BOOK_CONFIG.storageEmailKey);
+      if (savedName && savedEmail) {
+        unlockGameScreen(savedName, savedEmail);
+      }
+
+      updateHUD();
+      switchMode('simon');
+      requestAnimationFrame(mainAnimationLoop);
+    };
+  </script>
+</body>
+</html>
+```[cite: 1]
+
+¿Quieres que revisemos algún detalle del formulario o cómo subirlo a tu dominio?
