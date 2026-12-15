@@ -836,10 +836,16 @@
     }
 
 async function sendReaderNotificationEmail(name, email, isbn) {
-      if (!BOOK_CONFIG.web3FormsKey || BOOK_CONFIG.web3FormsKey.startsWith("fdbeb622-33c5-4bc4-906c-e03148ad264f")) {
+      if (!BOOK_CONFIG.web3FormsKey || BOOK_CONFIG.web3FormsKey.startsWith("PEGA_AQUI")) {
         console.warn("Configura BOOK_CONFIG.web3FormsKey para recibir el aviso en", BOOK_CONFIG.ownerEmail);
         return true;
       }
+```
+
+<ElicitationsGroup message="Si tras cambiar PEGA_AQUI ocurre otra cosa:">
+  <Elicitation label="No llega tras cambiarlo" query="He puesto PEGA_AQUI en startsWith, ya no sale el aviso en consola pero no me llega el correo. ¿Qué reviso?"/>
+  <Elicitation label="Error al enviar el formulario" query="Al cambiar PEGA_AQUI ahora me sale error al enviar y no entra al juego. ¿Por qué?"/>
+</ElicitationsGroup>
 
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
