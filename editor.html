@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Administración · Los sonidos de Boom</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#2a2350;--purple:#5b3fd6;--yellow:#ffd23f;--border:2px solid #2a2350}
+body{margin:0;background:#f3f0ff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:920px;margin:0 auto;padding:24px 18px 48px}header{background:var(--purple);color:white;padding:28px 20px}header>div{max-width:884px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:clamp(23px,4.8vw,32px);line-height:1.15;margin:0;font-weight:850}header p{margin:5px 0 0;color:#eee8ff;font-size:14px}.brand{font-weight:900;color:var(--yellow);font-size:34px;line-height:1;letter-spacing:-.06em;text-shadow:0 3px var(--ink)}.card{background:white;border:var(--border);border-radius:20px;padding:22px;margin-bottom:18px;box-shadow:0 4px var(--ink)}h2{font-size:21px;margin:0 0 6px}p{margin:6px 0 14px}label{display:block;font-weight:650;margin-bottom:5px;font-size:14px}input{border:2px solid #d5cdec;border-radius:11px;padding:11px 12px;font:inherit;width:100%;min-width:0;background:#fcfbff;color:var(--ink)}input:focus{outline:2px solid var(--purple);outline-offset:1px}button{background:white;border:var(--border);border-radius:11px;padding:10px 15px;font:inherit;font-weight:750;color:var(--ink);cursor:pointer}button.primary{background:var(--yellow);box-shadow:0 3px var(--ink)}button.red{background:#ffdae4;color:#882540;border-color:#882540}button:disabled{opacity:.6;cursor:wait}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:180px}.muted{color:#655b83;font-size:13px}.status{border-radius:10px;padding:10px 13px;background:#ece8fc;font-size:14px;margin-top:12px}.status.error{background:#fee8eb;color:#9b233a}.status:empty{display:none}.entry{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e8e4f2;padding:14px 0;overflow-wrap:anywhere}.entry strong{display:block}.entry small{color:#655b83}#count{font-size:14px;font-weight:bold;background:#e8e1ff;padding:4px 10px;border-radius:999px}#secretOutput{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;white-space:pre-wrap;background:#f3f0ff;border-radius:8px;padding:10px}summary{cursor:pointer;font-weight:650} [hidden]{display:none!important}@media(max-width:600px){.fields{grid-template-columns:1fr}.card{padding:16px}.entry{align-items:flex-start}.entry button{flex:none;padding:7px 10px}.row button{flex:1}.row input{flex:1 1 100%}}
+</style></head>
+<body>
+<header><div><div><span class="brand">BOOM!</span><h1>Administración de accesos</h1><p>Bloqueo de correos de Mi primera batería</p></div><button id="logout" hidden>Cerrar sesión</button></div></header>
+<main>
+<section class="card" id="login">
+<h2>Acceso del responsable</h2><p class="muted">Conecta con tu Worker. La clave de administración solo se utiliza en la sesión actual y nunca se publica.</p>
+<form id="loginForm" autocomplete="off">
+<div class="fields">
+<div><label for="api">URL del Worker</label><input id="api" type="url" required placeholder="https://nombre.tucuenta.workers.dev" autocapitalize="off" spellcheck="false"></div>
+<div><label for="secret">Clave de administración</label><input id="secret" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave privada del Worker"></div>
+</div><button class="primary" id="connect" type="submit">Conectar</button>
+</form>
+<p class="status" id="loginStatus" role="status"></p>
+<details><summary>Generar una clave nueva (solo para configurar el Worker)</summary><p class="muted">Copia esta clave a la variable secreta <strong>ADMIN_TOKEN</strong> de Cloudflare y guárdala en tu gestor de contraseñas. Generar otra aquí no cambia la clave del Worker.</p><div class="row"><button id="generate" type="button">Generar clave aleatoria</button><button id="copy" type="button" hidden>Copiar</button></div><p id="secretOutput" hidden></p></details>
+</section>
+<section class="card" id="admin" hidden>
+<h2>Bloquear un correo</h2><p class="muted">Pega la dirección que aparece como correo del lector en Web3Forms. La próxima vez que intente entrar con esa dirección, el juego comprobará el bloqueo.</p>
+<form id="blockForm" autocomplete="off"><label for="email">Correo electrónico</label><div class="row"><input type="email" id="email" required maxlength="254" placeholder="nombre@dominio.com" autocapitalize="off" spellcheck="false"><button class="primary" id="block" type="submit">Bloquear correo</button></div></form><p id="adminStatus" class="status" role="status"></p>
+</section>
+<section class="card" id="listCard" hidden>
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">Correos bloqueados <span id="count">0</span></h2><button id="refresh" type="button">Actualizar</button></div>
+<p class="muted">La lista está en la base de datos privada. Puedes desbloquear una dirección en cualquier momento.</p>
+<div id="list"></div></section>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+let endpoint='',token='',busy=false;
+const API_KEY='boom.admin.worker.v1';
+try{byId('api').value=localStorage.getItem(API_KEY)||''}catch{}
+function status(id,message,error=false){const e=byId(id);e.textContent=message;e.classList.toggle('error',error)}
+function showSecret(){const bytes=crypto.getRandomValues(new Uint8Array(32));return [...bytes].map(b=>b.toString(16).padStart(2,'0')).join('')}
+byId('generate').onclick=()=>{byId('secretOutput').textContent=showSecret();byId('secretOutput').hidden=false;byId('copy').hidden=false};
+byId('copy').onclick=async()=>{try{await navigator.clipboard.writeText(byId('secretOutput').textContent);status('loginStatus','Clave copiada. Guárdala de forma privada.')}catch{status('loginStatus','Selecciona y copia manualmente la clave mostrada.',true)}};
+function getBase(value){const url=new URL(value.trim());if(url.protocol!=='https:'||!url.hostname.endsWith('.workers.dev')||url.pathname!=='/'||url.search||url.hash||url.username||url.password||url.port)throw Error('Introduce la URL HTTPS workers.dev de tu Worker.');return url.origin}
+async function request(path,data={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const response=await fetch(endpoint+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(data),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
+  if(response.status===401)throw Error('Clave incorrecta o sesión sin autorización.');
+  if(response.status===403)throw Error('El origen no está autorizado. Revisa SITE_ORIGIN en Cloudflare.');
+  if(response.status===503)throw Error('Worker o base de datos no disponibles. Revisa la configuración.');
+  if(!response.ok)throw Error('No se pudo completar la operación.');
+  return await response.json();
+ }catch(e){if(e.name==='AbortError'||e instanceof TypeError)throw Error('No se pudo contactar con el Worker. Comprueba la URL, conexión y SITE_ORIGIN.');throw e}
+ finally{clearTimeout(timer)}
+}
+function busyState(value){busy=value;byId('connect').disabled=value;byId('block').disabled=value;byId('refresh').disabled=value;byId('logout').disabled=value;byId('list').querySelectorAll('button').forEach(b=>b.disabled=value)}
+function render(items){
+ if(!Array.isArray(items))throw Error('Respuesta inesperada del Worker.');
+ byId('count').textContent=items.length;
+ const root=byId('list');root.replaceChildren();
+ if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay correos bloqueados.';root.append(p);return}
+ for(const item of items){
+  const card=document.createElement('div');card.className='entry';
+  const info=document.createElement('div'),email=document.createElement('strong'),date=document.createElement('small');
+  email.textContent=item.email;date.textContent='Bloqueado el '+new Date(item.created_at).toLocaleString('es-ES');
+  info.append(email,date);
+  const button=document.createElement('button');button.textContent='Desbloquear';button.disabled=busy;
+  button.onclick=()=>unblock(item);card.append(info,button);root.append(card)
+ }
+}
+async function reload(){const result=await request('/admin/list');render(result.blocked)}
+function showAdmin(on){byId('login').hidden=on;byId('admin').hidden=!on;byId('listCard').hidden=!on;byId('logout').hidden=!on}
+byId('loginForm').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ try{endpoint=getBase(byId('api').value)}catch(err){status('loginStatus',err.message,true);return}
+ token=byId('secret').value.trim();if(token.length<32){status('loginStatus','Introduce la clave privada de administración (al menos 32 caracteres).',true);token='';return}
+ busyState(true);status('loginStatus','Conectando…');
+ try{await reload();try{localStorage.setItem(API_KEY,endpoint)}catch{}byId('secret').value='';byId('secretOutput').textContent='';byId('secretOutput').hidden=true;byId('copy').hidden=true;showAdmin(true);status('adminStatus','Conexión correcta.')}
+ catch(err){token='';status('loginStatus',err.message,true)}
+ finally{busyState(false)}
+};
+byId('logout').onclick=()=>{token='';byId('secret').value='';byId('email').value='';byId('list').replaceChildren();byId('count').textContent='0';showAdmin(false);status('loginStatus','Sesión cerrada.');status('adminStatus','')};
+byId('blockForm').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const email=byId('email').value.trim();busyState(true);status('adminStatus','Guardando bloqueo…');
+ try{await request('/admin/block',{email});byId('email').value='';status('adminStatus','Correo bloqueado. Actualizando lista…');try{await reload();status('adminStatus','Correo bloqueado correctamente.')}catch{status('adminStatus','Bloqueo guardado. No se pudo actualizar la lista; pulsa Actualizar.',true)}}
+ catch(err){status('adminStatus',err.message,true)}finally{busyState(false)}
+};
+async function unblock(item){if(busy)return;busyState(true);status('adminStatus','Eliminando bloqueo…');try{await request('/admin/unblock',{digest:item.digest});try{await reload();status('adminStatus','Correo desbloqueado correctamente.')}catch{status('adminStatus','Bloqueo eliminado. No se pudo actualizar la lista; pulsa Actualizar.',true)}}catch(err){status('adminStatus',err.message,true)}finally{busyState(false)}}
+byId('refresh').onclick=async()=>{if(busy)return;busyState(true);try{await reload();status('adminStatus','Lista actualizada.')}catch(err){status('adminStatus',err.message,true)}finally{busyState(false)}};
+window.addEventListener('pagehide',()=>{token='';byId('secret').value='';byId('email').value='';byId('list').replaceChildren();showAdmin(false);byId('secretOutput').textContent='';byId('secretOutput').hidden=true;byId('copy').hidden=true;});
+</script></body></html>
